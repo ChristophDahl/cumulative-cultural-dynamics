@@ -36,7 +36,7 @@ mustExist(landscapeFile);
 Ddyn = load(dynamicsFile);
 Dctrl = load(mechanismFile);
 Dland = load(landscapeFile);
-STYLE = publicationStyle();
+STYLE = culture_figure_style();
 
 plotFigure3(Ddyn,Dctrl,outDir,STYLE);
 plotFigureS2MechanismDelta(Dctrl,outDir,STYLE);
@@ -77,14 +77,14 @@ fig = figure('Color','w','Position',[60 60 750 600], ...
 
 left1 = 0.090; left2 = 0.555;
 panelW = 0.355; panelH = 0.345;
-topY = 0.575; bottomY = 0.110;
+topY = 0.600; bottomY = 0.165; % Leave space above the shared controls legend.
 
 % A-B: baseline trajectories from the matched quality-dynamics run.
 for it = 1:numel(cfgDyn.tauLevels)
     x0 = ternary(it==1,left1,left2);
     ax = axes('Parent',fig,'Position',[x0 topY panelW panelH]);
     hold(ax,'on');
-    colors = ax.ColorOrder;
+    colors = STYLE.Colors;
     h = gobjects(1,numel(cfgDyn.taskTypes));
     for ik = 1:numel(cfgDyn.taskTypes)
         X = squeeze(meanQualityTrajectory(:,:,it,ik));
@@ -93,19 +93,17 @@ for it = 1:numel(cfgDyn.tauLevels)
         lo = m-1.96*se; hi = m+1.96*se;
         c = colors(mod(ik-1,size(colors,1))+1,:);
         fill(ax,[(1:cfgDyn.nGenerations) fliplr(1:cfgDyn.nGenerations)], ...
-            [lo' fliplr(hi')],c,'FaceAlpha',0.15,'EdgeColor','none', ...
+            [lo' fliplr(hi')],c,'FaceAlpha',STYLE.BandAlpha,'EdgeColor','none', ...
             'HandleVisibility','off');
-        h(ik)=plot(ax,1:cfgDyn.nGenerations,m,'LineWidth',STYLE.LineWidth,'Color',c);
+        h(ik)=plot(ax,1:cfgDyn.nGenerations,m,'LineWidth',STYLE.LineWidth,'Color',c,'LineStyle',STYLE.Lines{ik});
     end
     xlabel(ax,'Generation'); ylabel(ax,'Mean quality');
     xlim(ax,[1 cfgDyn.nGenerations]); ylim(ax,[0 1]);
-    title(ax,sprintf('Baseline, \\tau = %.2f',cfgDyn.tauLevels(it)), ...
-        'Interpreter','tex','FontWeight','normal');
     applyPublicationStyle(ax,STYLE); axis(ax,'square');
     addPanelLabel(ax,char('A'+it-1),STYLE);
     lgd=legend(ax,h,taskLabels,'Box','off','Interpreter','none');
     set(lgd,'FontName',STYLE.FontName,'FontSize',STYLE.LegendFontSize, ...
-        'Units','normalized','Position',[x0+0.235 0.75 0.145 0.090]);
+        'Units','normalized','Position',[x0+0.235 0.775 0.145 0.090]);
 end
 
 % C-D: final mean quality under mechanism controls.
@@ -120,14 +118,13 @@ for it = 1:numel(cfgCtrl.tauLevels)
             x = squeeze(socialCtrl.finalMean(:,imCtrl,ipCtrl,it,ik,ic));
             [m(ik),e(ik)] = meanAndCIHalfWidth(x);
         end
-        hh(ic)=errorbar(ax,1:numel(cfgCtrl.taskTypes),m,e,'-o', ...
+        hh(ic)=errorbar(ax,1:numel(cfgCtrl.taskTypes),m,e,'Color',STYLE.Colors(ic,:), ...
+            'LineStyle',STYLE.Lines{ic},'Marker',STYLE.Markers{ic}, ...
             'LineWidth',STYLE.LineWidth,'MarkerSize',STYLE.MarkerSize,'CapSize',0);
     end
-    set(ax,'XTick',1:numel(taskLabels),'XTickLabel',taskLabels);
+    set(ax,'XTick',1:numel(taskLabels),'XTickLabel',taskLabels,'XTickLabelRotation',25);
     xlim(ax,[0.75 numel(taskLabels)+0.25]); ylim(ax,[0 1]);
     ylabel(ax,'Final mean quality');
-    title(ax,sprintf('Mechanism controls, \\tau = %.2f',cfgCtrl.tauLevels(it)), ...
-        'Interpreter','tex','FontWeight','normal');
     applyPublicationStyle(ax,STYLE); axis(ax,'square');
     addPanelLabel(ax,char('C'+it-1),STYLE);
     if it==2
@@ -170,7 +167,9 @@ for row=1:3
             m=mean(X,1,'omitnan');
             se=std(X,0,1,'omitnan')./sqrt(sum(~isnan(X),1));
             e=1.96*se;
-            h(it)=errorbar(ax,lev,m,e,'-o','LineWidth',STYLE.LineWidth, ...
+            h(it)=errorbar(ax,lev,m,e, ...
+                'Color',STYLE.Colors(it,:),'LineStyle',STYLE.Lines{it}, ...
+                'Marker',STYLE.Markers{it},'LineWidth',STYLE.LineWidth, ...
                 'MarkerSize',STYLE.MarkerSize,'CapSize',0);
         end
         xlabel(ax,axisLabel(iff),'Interpreter','tex'); ylabel(ax,ylabels{row});
@@ -179,7 +178,7 @@ for row=1:3
         if row==1 && iff==1, shared=h; end
     end
 end
-lgd=legend(shared,compose('\\tau = %.2f',cfg.tauLevels), ...
+lgd=legend(shared,{'No scaffolding','Scaffolding'}, ...
     'Orientation','horizontal','Box','off','Interpreter','tex');
 set(lgd,'FontName',STYLE.FontName,'FontSize',STYLE.LegendFontSize, ...
     'Units','normalized','Position',[0.34 0.025 0.32 0.035]);
@@ -199,7 +198,7 @@ cfg=D.cfg; social=D.social; controlNames=D.controlNames;
 controlLabels={'Random demonstrator','Random copy error','Greedy acceptance'};
 taskLabels={'Smooth','Opaque','Strict sequence'};
 fig=figure('Color','w','Position',[60 60 750 380],'Renderer','painters','InvertHardcopy','off');
-xPos=[0.090 0.555]; panelW=0.355; panelH=0.70; y0=0.165;
+xPos=[0.090 0.555]; panelW=0.355; panelH=0.65; y0=0.255;
 for it=1:numel(cfg.tauLevels)
     ax=axes('Parent',fig,'Position',[xPos(it) y0 panelW panelH]); hold(ax,'on');
     hh=gobjects(1,numel(controlNames)-1);
@@ -210,11 +209,14 @@ for it=1:numel(cfg.tauLevels)
             b=squeeze(social.finalMean(:,im,ip,it,ik,1));
             [m(ik),e(ik)]=meanAndCIHalfWidth(x-b);
         end
-        hh(ic-1)=errorbar(ax,1:numel(cfg.taskTypes),m,e,'-o','LineWidth',STYLE.LineWidth,'MarkerSize',STYLE.MarkerSize,'CapSize',0);
+        hh(ic-1)=errorbar(ax,1:numel(cfg.taskTypes),m,e, ...
+            'Color',STYLE.Colors(ic,:),'Marker',STYLE.Markers{ic}, ...
+            'LineStyle',STYLE.Lines{ic},'LineWidth',STYLE.LineWidth, ...
+            'MarkerSize',STYLE.MarkerSize,'CapSize',0);
     end
-    plot(ax,[0.75 numel(taskLabels)+0.25],[0 0],'k--','LineWidth',STYLE.AxesLineWidth,'HandleVisibility','off');
-    set(ax,'XTick',1:numel(taskLabels),'XTickLabel',taskLabels); xlim(ax,[0.75 numel(taskLabels)+0.25]);
-    ylabel(ax,'Change in final mean quality'); title(ax,sprintf('\\tau = %.2f',cfg.tauLevels(it)),'Interpreter','tex','FontWeight','normal');
+    plot(ax,[0.75 numel(taskLabels)+0.25],[0 0],'-','Color',[0.74 0.74 0.74],'LineWidth',STYLE.AxesLineWidth,'HandleVisibility','off');
+    set(ax,'XTick',1:numel(taskLabels),'XTickLabel',taskLabels,'XTickLabelRotation',25); xlim(ax,[0.75 numel(taskLabels)+0.25]);
+    ylabel(ax,'Change in final mean quality');
     applyPublicationStyle(ax,STYLE); axis(ax,'square'); addPanelLabel(ax,char('A'+it-1),STYLE);
     if it==2
         lgd=legend(hh,controlLabels,'Orientation','horizontal','Box','off','Interpreter','none');
@@ -236,7 +238,7 @@ cfg=D.cfg; social=D.social; levels=D.severityValues;
 
 fig=figure('Color','w','Position',[60 60 750 650], ...
     'Renderer','painters','InvertHardcopy','off');
-xPos=[0.090 0.555]; yPos=[0.565 0.110]; panelW=0.355; panelH=0.330;
+xPos=[0.090 0.555]; yPos=[0.595 0.155]; panelW=0.355; panelH=0.330;
 metrics={'bestFunctionalLineageDepth','bestStructuralLineageDepth'};
 ylabels={'Functional lineage depth, D_q','Structural lineage depth, D_m'};
 letters={'A','B','C','D'}; cc=0; shared=[];
@@ -249,7 +251,9 @@ for row=1:2
             X=squeeze(social.(metrics{row})(:,im,ip,it,:,iff));
             m=mean(X,1,'omitnan');
             se=std(X,0,1,'omitnan')./sqrt(sum(~isnan(X),1));
-            h(it)=errorbar(ax,lev,m,1.96*se,'-o','LineWidth',STYLE.LineWidth, ...
+            h(it)=errorbar(ax,lev,m,1.96*se, ...
+                'Color',STYLE.Colors(it,:),'LineStyle',STYLE.Lines{it}, ...
+                'Marker',STYLE.Markers{it},'LineWidth',STYLE.LineWidth, ...
                 'MarkerSize',STYLE.MarkerSize,'CapSize',0);
         end
         xlabel(ax,axisLabel(iff),'Interpreter','tex'); ylabel(ax,ylabels{row},'Interpreter','tex');
@@ -258,7 +262,7 @@ for row=1:2
         if row==1 && iff==1, shared=h; end
     end
 end
-lgd=legend(shared,compose('\\tau = %.2f',cfg.tauLevels), ...
+lgd=legend(shared,{'No scaffolding','Scaffolding'}, ...
     'Orientation','horizontal','Box','off','Interpreter','tex');
 set(lgd,'FontName',STYLE.FontName,'FontSize',STYLE.LegendFontSize, ...
     'Units','normalized','Position',[0.34 0.025 0.32 0.035]);
@@ -274,11 +278,6 @@ else
 end
 end
 
-function STYLE=publicationStyle()
-STYLE.FontName='Times New Roman'; STYLE.TickFontSize=9; STYLE.LabelFontSize=10;
-STYLE.LegendFontSize=9; STYLE.SuperTitleFontSize=11.5; STYLE.AxesLineWidth=0.5;
-STYLE.LineWidth=1.0; STYLE.MarkerSize=3; STYLE.TickLength=[0.01 0.01]; STYLE.PNGResolution=600;
-end
 
 function applyPublicationStyle(ax,S)
 set(ax,'FontName',S.FontName,'FontSize',S.TickFontSize,'LineWidth',S.AxesLineWidth, ...

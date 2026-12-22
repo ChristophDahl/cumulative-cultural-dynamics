@@ -46,13 +46,13 @@ end
 % -------------------------------------------------------------------------
 % Shared publication style
 % -------------------------------------------------------------------------
-STYLE = publicationStyle();
+STYLE = culture_figure_style();
 
 fprintf('Loaded result file:\n%s\n', resultFile);
 fprintf('Exporting baseline manuscript figures to:\n%s\n\n', paperDir);
 
 % Main composite figure.
-% Figure 1 is unchanged.
+
 plotFigure1MultiPanel(cfg, results, paperDir, STYLE);
 
 % Figure 2: preservation and cumulative ancestry.
@@ -95,7 +95,7 @@ fig = figure( ...
     'Renderer', 'painters', ...
     'InvertHardcopy', 'off');
 
-cmap = parula(256);
+cmap = STYLE.Heatmap;
 colormap(fig, cmap);
 
 % Layout geometry
@@ -110,7 +110,8 @@ hold(axA, 'on');
 
 for ik = 1:nTask
     y = squeeze(results.finalMean_asocial(:,1,1,ik));
-    plot(axA, muGrid, y, '-o', ...
+    plot(axA, muGrid, y, 'Color',STYLE.Colors(ik,:), ...
+        'Marker',STYLE.Markers{ik},'LineStyle',STYLE.Lines{ik}, ...
         'LineWidth', STYLE.LineWidth, ...
         'MarkerSize', STYLE.MarkerSize);
 end
@@ -125,11 +126,6 @@ ylabel(axA, 'Final mean quality, asocial', ...
     'FontName', STYLE.FontName, ...
     'FontSize', STYLE.LabelFontSize);
 
-title(axA, 'Asocial search baseline', ...
-    'Interpreter', STYLE.Interpreter, ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.PanelTitleFontSize, ...
-    'FontWeight', 'normal');
 
 lgd = legend(axA, cleanTaskNames(taskTypes), ...
     'Location', 'east', ...
@@ -177,12 +173,6 @@ for it = 1:nTau
             'YTick', 1:numel(muGrid), ...
             'YTickLabel', formatTickLabels(muGrid));
 
-        title(ax, sprintf('%s, \\tau = %.2f', ...
-            cleanTaskName(taskTypes{ik}), tauLevels(it)), ...
-            'Interpreter', STYLE.Interpreter, ...
-            'FontName', STYLE.FontName, ...
-            'FontSize', STYLE.PanelTitleFontSize, ...
-            'FontWeight', 'normal');
 
         if it == nTau
             xlabel(ax, 'Copying fidelity, \phi', ...
@@ -228,12 +218,6 @@ ylabel(cb, 'Final mean quality, social', ...
     'FontName', STYLE.FontName, ...
     'FontSize', STYLE.LabelFontSize);
 
-% sgtitle(fig, 'Figure 1. Discovery and social accumulation', ...
-%     'Interpreter', STYLE.Interpreter, ...
-%     'FontName', STYLE.FontName, ...
-%     'FontSize', STYLE.SuperTitleFontSize, ...
-%     'FontWeight', 'normal');
-
 exportFigure(fig, paperDir, 'Fig1', STYLE);
 close(fig);
 end
@@ -278,7 +262,7 @@ fig = figure( ...
     'Renderer', 'painters', ...
     'InvertHardcopy', 'off');
 
-cmap = parula(256);
+cmap = STYLE.Heatmap;
 colormap(fig, cmap);
 
 % -------------------------------------------------------------------------
@@ -333,12 +317,6 @@ for it = 1:nTau
             'YTick', 1:numel(muGrid), ...
             'YTickLabel', formatTickLabels(muGrid));
 
-        title(ax, sprintf('%s, \\tau = %.2f', ...
-            cleanTaskName(taskTypes{ik}), tauLevels(it)), ...
-            'Interpreter', STYLE.Interpreter, ...
-            'FontName', STYLE.FontName, ...
-            'FontSize', STYLE.PanelTitleFontSize, ...
-            'FontWeight', 'normal');
 
         if it == nTau
             xlabel(ax, 'Copying fidelity, \phi', ...
@@ -385,12 +363,6 @@ for it = 1:nTau
             'YTick', 1:numel(muGrid), ...
             'YTickLabel', formatTickLabels(muGrid));
 
-        title(ax, sprintf('%s, \\tau = %.2f', ...
-            cleanTaskName(taskTypes{ik}), tauLevels(it)), ...
-            'Interpreter', STYLE.Interpreter, ...
-            'FontName', STYLE.FontName, ...
-            'FontSize', STYLE.PanelTitleFontSize, ...
-            'FontWeight', 'normal');
 
         if it == nTau
             xlabel(ax, 'Copying fidelity, \phi', ...
@@ -464,24 +436,6 @@ ylabel(cbLine, 'Functional lineage depth, D_{q}', ...
     'FontName', STYLE.FontName, ...
     'FontSize', STYLE.LabelFontSize);
 
-% Block labels. These describe the two metrics without adding a global title.
-annotation(fig, 'textbox', [0.090 0.93 0.20 0.025], ...
-    'String', 'Loss rate', ...
-    'EdgeColor', 'none', ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.PanelTitleFontSize, ...
-    'FontWeight', 'normal', ...
-    'HorizontalAlignment', 'left');
-
-annotation(fig, 'textbox', [0.090 0.47 0.30 0.025], ...
-    'String', 'Best-solution functional lineage depth', ...
-    'EdgeColor', 'none', ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.PanelTitleFontSize, ...
-    'FontWeight', 'normal', ...
-    'HorizontalAlignment', 'left', ...
-    'FitBoxToText', 'on');
-
 exportFigure(fig, paperDir, 'Fig2', STYLE);
 close(fig);
 end
@@ -517,7 +471,7 @@ fig = figure( ...
     'Renderer', 'painters', ...
     'InvertHardcopy', 'off');
 
-cmap = parula(256);
+cmap = STYLE.Heatmap;
 colormap(fig, cmap);
 
 % -------------------------------------------------------------------------
@@ -561,12 +515,6 @@ for it = 1:nTau
             'YTick', 1:numel(muGrid), ...
             'YTickLabel', formatTickLabels(muGrid));
 
-        title(ax, sprintf('%s, \\tau = %.2f', ...
-            cleanTaskName(taskTypes{ik}), tauLevels(it)), ...
-            'Interpreter', STYLE.Interpreter, ...
-            'FontName', STYLE.FontName, ...
-            'FontSize', STYLE.PanelTitleFontSize, ...
-            'FontWeight', 'normal');
 
         if it == nTau
             xlabel(ax, 'Copying fidelity, \phi', ...
@@ -621,171 +569,6 @@ end
 % =========================================================================
 % COMBINED HEATMAP
 % =========================================================================
-function plotCombinedHeatmap(cfg, results, metricName, metricTitle, ...
-    paperDir, fileStem, STYLE)
-
-muGrid = cfg.muGrid;
-phiGrid = cfg.phiGrid;
-tauLevels = cfg.tauLevels;
-taskTypes = cfg.taskTypes;
-
-nTask = numel(taskTypes);
-nTau = numel(tauLevels);
-
-M = results.(metricName);
-
-% One shared colour scale per metric figure.
-zMin = min(M(:));
-zMax = max(M(:));
-if ~isfinite(zMin) || ~isfinite(zMax) || zMin == zMax
-    zMin = 0;
-    zMax = 1;
-end
-
-% Slightly wider canvas leaves a dedicated strip for the colourbar.
-figW = max(1040, 295*nTask + 170);
-figH = max(650, 290*nTau + 110);
-
-fig = figure( ...
-    'Color', 'w', ...
-    'Position', [100 80 figW figH], ...
-    'Renderer', 'painters', ...
-    'InvertHardcopy', 'off');
-
-% Use a restrained standard sequential map. This is shared by all panels
-% and by the independent colourbar axis.
-cmap = parula(256);
-colormap(fig, cmap);
-
-% -------------------------------------------------------------------------
-% Manual grid geometry
-% -------------------------------------------------------------------------
-leftEdge   = 0.085;
-rightEdge  = 0.855;
-bottomEdge = 0.105;
-topEdge    = 0.845;
-
-gapX = 0.040;
-gapY = 0.105;
-
-panelW = (rightEdge - leftEdge - (nTask - 1)*gapX) / nTask;
-panelH = (topEdge - bottomEdge - (nTau  - 1)*gapY) / nTau;
-
-plotIdx = 0;
-
-for it = 1:nTau
-    for ik = 1:nTask
-
-        plotIdx = plotIdx + 1;
-
-        x0 = leftEdge + (ik - 1)*(panelW + gapX);
-        y0 = topEdge - it*panelH - (it - 1)*gapY;
-
-        ax = axes( ...
-            'Parent', fig, ...
-            'Position', [x0 y0 panelW panelH]);
-
-        Z = squeeze(M(:,:,it,ik));
-
-        imagesc(ax, 1:numel(phiGrid), 1:numel(muGrid), Z);
-        set(ax, 'YDir', 'normal');
-        caxis(ax, [zMin zMax]);
-        colormap(ax, cmap);
-
-        axis(ax, 'square');
-
-        title(ax, ...
-            sprintf('%s, \\tau = %.2f', ...
-            cleanTaskName(taskTypes{ik}), tauLevels(it)), ...
-            'Interpreter', STYLE.Interpreter, ...
-            'FontName', STYLE.FontName, ...
-            'FontSize', STYLE.PanelTitleFontSize, ...
-            'FontWeight', 'normal');
-
-        set(ax, ...
-            'XTick', 1:numel(phiGrid), ...
-            'XTickLabel', formatTickLabels(phiGrid), ...
-            'YTick', 1:numel(muGrid), ...
-            'YTickLabel', formatTickLabels(muGrid));
-
-        if it == nTau
-            xlabel(ax, 'Copying fidelity, \phi', ...
-                'Interpreter', STYLE.Interpreter, ...
-                'FontName', STYLE.FontName, ...
-                'FontSize', STYLE.LabelFontSize);
-        end
-
-        if ik == 1
-            ylabel(ax, 'Innovation probability, \mu', ...
-                'Interpreter', STYLE.Interpreter, ...
-                'FontName', STYLE.FontName, ...
-                'FontSize', STYLE.LabelFontSize);
-        end
-
-        applyPublicationStyle(ax, STYLE);
-    end
-end
-
-% Independent colourbar
-cax = axes( ...
-    'Parent', fig, ...
-    'Position', [0.885 0.20 0.001 0.56], ...
-    'Visible', 'off', ...
-    'CLim', [zMin zMax]);
-
-colormap(cax, cmap);
-caxis(cax, [zMin zMax]);
-
-cb = colorbar(cax, 'eastoutside');
-set(cb, ...
-    'Position', [0.900 0.205 0.018 0.555], ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.TickFontSize, ...
-    'TickDirection', 'out', ...
-    'LineWidth', STYLE.AxesLineWidth, ...
-    'Box', 'off');
-
-ylabel(cb, metricTitle, ...
-    'Interpreter', STYLE.Interpreter, ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.LabelFontSize);
-
-sgtitle(metricTitle, ...
-    'Interpreter', STYLE.Interpreter, ...
-    'FontName', STYLE.FontName, ...
-    'FontSize', STYLE.SuperTitleFontSize, ...
-    'FontWeight', 'normal');
-
-exportFigure(fig, paperDir, fileStem, STYLE);
-close(fig);
-end
-
-
-% =========================================================================
-% PUBLICATION STYLE
-% =========================================================================
-function STYLE = publicationStyle()
-
-STYLE.FontName = 'Times New Roman';
-
-% TeX interpreter gives Greek symbols cleanly while preserving the selected
-% font better than MATLAB's full LaTeX interpreter.
-STYLE.Interpreter = 'tex';
-
-STYLE.TickFontSize       = 9;
-STYLE.LabelFontSize      = 10;
-STYLE.LegendFontSize     = 9;
-STYLE.PanelTitleFontSize = 11;
-STYLE.TitleFontSize      = 10.5;
-STYLE.SuperTitleFontSize = 11.5;
-
-STYLE.AxesLineWidth = 0.5;
-STYLE.LineWidth     = 1.;
-STYLE.MarkerSize    = 3;
-STYLE.TickLength    = [0.01 0.01];
-
-STYLE.PNGResolution = 600;
-end
 
 
 function applyPublicationStyle(ax, STYLE)
@@ -826,43 +609,6 @@ end
 % =========================================================================
 % EXPORT
 % =========================================================================
-% function exportFigure(fig, paperDir, fileStem, STYLE)
-% 
-% pngFile = fullfile(paperDir, [fileStem '.png']);
-% pdfFile = fullfile(paperDir, [fileStem '.pdf']);
-% figFile = fullfile(paperDir, [fileStem '.fig']);
-% 
-% % Save the editable MATLAB figure.
-% savefig(fig, figFile);
-% 
-% % Export tightly cropped publication files.
-% % exportgraphics removes the large page margins introduced by print().
-% try
-%     exportgraphics(fig, pngFile, ...
-%         'Resolution', STYLE.PNGResolution, ...
-%         'BackgroundColor', 'white');
-% 
-%     exportgraphics(fig, pdfFile, ...
-%         'ContentType', 'vector', ...
-%         'BackgroundColor', 'white');
-% catch ME
-%     % Fallback for older MATLAB versions without exportgraphics.
-%     warning('exportgraphics failed (%s). Falling back to print().', ME.message);
-% 
-%     set(fig, 'PaperPositionMode', 'auto');
-% 
-%     % PNG fallback.
-%     print(fig, pngFile, '-dpng', sprintf('-r%d', STYLE.PNGResolution));
-% 
-%     % PDF fallback.
-%     try
-%         print(fig, pdfFile, '-dpdf', '-painters', '-bestfit');
-%     catch
-%         print(fig, pdfFile, '-dpdf', '-painters');
-%     end
-% end
-% end
-
 function exportFigure(fig, outDir, fileStem, STYLE)
 % Export figures in five formats:
 % FIG  - editable MATLAB figure

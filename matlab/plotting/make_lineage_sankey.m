@@ -1,4 +1,5 @@
 function make_lineage_sankey(nRep)
+% S4 uses stacked bars. The historical function name keeps existing calls working.
 % With no argument, redraw the archived paths. Supply a replicate count to regenerate them.
 cfg=extended_analysis_config();
 outDir=fullfile(cfg.figureDir,'manuscript');
@@ -65,76 +66,68 @@ dl = vertcat(rows{:});
 dlwriteCSV([pathBase '_paths.csv'], dl);
 
 end
-% Publication-style Sankey figure. Explanation belongs in the caption.
-STYLE = publicationStyle();
-fig = figure('Color','white', 'Units','pixels', ...
-    'Position',[80 80 800 800], 'Renderer','painters');
-
-% Compact colour key shared by all three panels.
-% A and B use the number correct anywhere in the sequence;
-% C uses the length of the correct initial prefix.
-legendColors = sankeyPalette();
-legendLabels = {'0-1','2-3','4-5','6-7','8-10'};
-annotation(fig,'textbox',[.18 .937 .70 .020], ...
-    'String','Correct components (A, B) / correct initial prefix (C)', ...
-    'EdgeColor','none', 'FontName',STYLE.FontName, ...
-    'FontSize',STYLE.LabelFontSize, 'Color',[0 0 0]);
-
-legendX = [.20 .34 .48 .62 .76];
-
-for b = 1:size(legendColors,1)
-    annotation(fig,'rectangle',[legendX(b) .910 .027 .015], ...
-        'FaceColor',legendColors(b,:), 'EdgeColor',[.65 .65 .65], ...
-        'LineWidth',0.35);
-    annotation(fig,'textbox',[legendX(b)+.034 .906 .083 .023], ...
-        'String',legendLabels{b}, 'EdgeColor','none', ...
-        'FontName',STYLE.FontName, ...
-        'FontSize',STYLE.LegendFontSize, ...
-        'Color',[0 0 0]);
+% Keep the existing entry point so both repository runners use this figure.
+S = culture_figure_style();
+fig = figure('Color','w','Units','pixels','Position',[80 60 710 740], ...
+    'Renderer','painters','InvertHardcopy','off');
+cleanup = onCleanup(@() close(fig)); %#ok<NASGU>
+paths = {allM{1}, allM{2}, allL{2}};
+bottom = [0.685 0.395 0.105];
+edges = [0 2 4 6 8 11];
+times = double(sampleTimes(:));
+for panel = 1:3
+    values = double(paths{panel});
+    assert(size(values,2)==numel(times) && size(values,1)>0, ...
+        'Invalid dimensions in saved lineage paths.');
+    assert(all(isfinite(values(:)) & values(:)>=0 & values(:)<=10 & ...
+        values(:)==floor(values(:))), 'Expected integer scores from 0 to 10.');
+    % Each row represents one final agent, including shared ancestors.
+    shares = zeros(numel(times),5);
+    for k = 1:numel(times)
+        counts = histcounts(values(:,k),edges);
+        shares(k,:) = 100*fliplr(counts)/size(values,1);
+    end
+    assert(all(abs(sum(shares,2)-100)<1e-9),'Incomplete lineage distribution.');
+    ax = axes('Parent',fig,'Position',[0.133 bottom(panel) 0.83 0.223]);
+    bars = bar(ax,times,shares,0.84,'stacked','EdgeColor','none');
+    for b = 1:5
+        bars(b).FaceColor = S.Levels(6-b,:);
+    end
+    dx = min(diff(times));
+    set(ax,'XLim',[times(1)-dx/2 times(end)+dx/2],'XTick',times(1:2:end), ...
+        'YLim',[0 100],'YTick',0:25:100,'FontName',S.FontName, ...
+        'FontSize',S.TickFontSize,'LineWidth',S.AxesLineWidth,'Box','off', ...
+        'TickDir','out','TickLength',[0.006 0.006],'Layer','top');
+    grid(ax,'off');
+    ylabel(ax,'Final agents (%)','FontSize',S.LabelFontSize);
+    text(ax,-0.115,1.05,char('A'+panel-1),'Units','normalized', ...
+        'FontName',S.FontName,'FontWeight','bold','FontSize',S.PanelFontSize, ...
+        'HorizontalAlignment','left','VerticalAlignment','top','Clipping','off');
+    if panel == 1
+        key = legend(ax,bars(end:-1:1),{'0-1','2-3','4-5','6-7','8-10'}, ...
+            'Orientation','horizontal','Box','off','Interpreter','none', ...
+            'FontName',S.FontName,'FontSize',S.LegendFontSize);
+        key.ItemTokenSize = [13 8];
+        drawnow;
+        key.Units = 'normalized';
+        pos = key.Position;
+        pos(1:2) = [0.548-pos(3)/2 0.942];
+        key.Position = pos;
+    elseif panel == 3
+        xlabel(ax,'Cultural generation','FontSize',S.LabelFontSize);
+    end
 end
-
-% Same panel-label styling as make_baseline_figures/make_extended_figures.
-% Keep panel descriptors short; definitions and flow weighting go in caption.
-ax1 = axes('Parent',fig,'Position',[.12 .662 .82 .229]);
-drawFlow(ax1,allM{1},sampleTimes, ...
-    'Smooth task: correct components',cfg.seqLength,STYLE);
-addPanelLabel(ax1,'A',STYLE);
-
-ax2 = axes('Parent',fig,'Position',[.12 .359 .82 .229]);
-drawFlow(ax2,allM{2},sampleTimes, ...
-    'Strict sequence: correct components',cfg.seqLength,STYLE);
-addPanelLabel(ax2,'B',STYLE);
-
-ax3 = axes('Parent',fig,'Position',[.12 .056 .82 .229]);
-drawFlow(ax3,allL{2},sampleTimes, ...
-    'Strict sequence: correct initial prefix',cfg.seqLength,STYLE);
-addPanelLabel(ax3,'C',STYLE);
-
-text(ax3,.5,-.05,'Cultural generation', ...
-    'Units','normalized', ...
-    'HorizontalAlignment','center', ...
-    'FontName',STYLE.FontName, ...
-    'FontSize',STYLE.LabelFontSize, ...
-    'Color',[0 0 0], ...
-    'Clipping','off');
-
-
-% Preserve the editable MATLAB figure as a source for re-export.
+drawnow;
 savefig(fig,[base '.fig']);
-
-% PLOS figure files: vector EPS, 300 dpi PNG, and 600 dpi TIFF.
 try
-    exportgraphics(fig,[base '.pdf'],'ContentType','vector');
+    exportgraphics(fig,[base '.pdf'],'ContentType','vector','BackgroundColor','white');
 catch
     print(fig,[base '.pdf'],'-dpdf','-painters','-bestfit');
 end
-% Raster export uses the PRINT backend first because
-% some Windows/MATLAB installations fail with exportgraphics PNG library errors.
 exportSankeyEPS(fig,[base '.eps']);
-exportSankeyRaster(fig,[base '.png'],'-dpng',300);
+exportSankeyRaster(fig,[base '.png'],'-dpng',600);
 exportSankeyRaster(fig,[base '.tif'],'-dtiff',600);
-% close(fig);
-fprintf('Sankey figure written under %s\n',base);
+fprintf('S4 stacked bars written to %s\n',outDir);
 end
 
 function exportSankeyEPS(fig, outputFile)
@@ -216,114 +209,6 @@ for i=1:n
         if isempty(firstWrong), L(i,k)=D; else, L(i,k)=firstWrong-1; end
     end
 end
-end
-
-function drawFlow(ax, vals, times, heading, D, STYLE)
-axes(ax); cla(ax); hold(ax,'on'); %#ok<LAXES>
-% The ribbon colour is assigned by its SOURCE category (b), not
-% its destination category (j). See legend above the three panels.
-colors = sankeyPalette();
-B = size(colors,1); bins = min(floor(vals/2)+1,B);
-[N,K] = size(vals);
-counts = zeros(K,B);
-for k=1:K
-    for b=1:B, counts(k,b)=sum(bins(:,k)==b); end
-end
-% Narrower bars preserve ribbon visibility with 17 sampled generations.
-xs = linspace(.06,.94,K); bw=.010;
-barUnit=.72/N; gap=.015; base=.12;
-ybottom=zeros(K,B);
-for k=1:K
-    y=base;
-    for b=1:B
-        ybottom(k,b)=y;
-        y=y+counts(k,b)*barUnit+gap;
-    end
-end
-for k=1:(K-1)
-    flows=zeros(B,B);
-    for b=1:B
-        for j=1:B
-            flows(b,j)=sum(bins(:,k)==b & bins(:,k+1)==j);
-        end
-    end
-    usedLeft=zeros(1,B); usedRight=zeros(1,B);
-    for b=1:B
-        for j=1:B
-            nFlow=flows(b,j);
-            if nFlow==0,continue;end
-            ht=nFlow*barUnit;
-            yA=ybottom(k,b)+usedLeft(b);
-            yB=ybottom(k+1,j)+usedRight(j);
-            u=linspace(0,1,60);
-            smooth=u.^2.*(3-2*u);
-            x0=xs(k)+bw/2; x1=xs(k+1)-bw/2;
-            xx=x0+(x1-x0)*u;
-            low=yA+(yB-yA)*smooth;
-            patch(ax, [xx fliplr(xx)], ...
-                [low fliplr(low+ht)], colors(b,:), ...
-                'EdgeColor',[1 1 1], 'LineWidth',0.35, ...
-                'FaceAlpha',1.0);
-            usedLeft(b)=usedLeft(b)+ht;
-            usedRight(j)=usedRight(j)+ht;
-        end
-    end
-end
-for k=1:K
-    for b=1:B
-        ht=counts(k,b)*barUnit;
-        if ht==0, continue; end
-        rectangle(ax,'Position',[xs(k)-bw/2 ybottom(k,b) bw ht], ...
-            'FaceColor',colors(b,:), 'EdgeColor',[1 1 1], ...
-            'LineWidth',0.55);
-    end
-    if mod(times(k),10)==0 || k==K
-        text(ax,xs(k),.04,num2str(times(k)), ...
-            'HorizontalAlignment','center', ...
-            'FontName',STYLE.FontName, ...
-            'FontSize',STYLE.TickFontSize, ...
-            'Color',[0 0 0]);
-    end
-end
-text(ax,.06,1.015,heading, ...
-    'FontName',STYLE.FontName,'FontWeight','normal', ...
-    'FontSize',STYLE.LabelFontSize, ...
-    'Color',[0 0 0],'VerticalAlignment','top');
-text(ax,.955,1.01,sprintf('final mean = %.2f',mean(vals(:,end))/D), ...
-    'HorizontalAlignment','right','VerticalAlignment','top', ...
-    'FontName',STYLE.FontName,'FontSize',STYLE.TickFontSize, ...
-    'Color',[0 0 0]);
-set(ax,'XLim',[0 1],'YLim',[0 1.05],'Visible','off');
-hold(ax,'off');
-end
-
-function STYLE = publicationStyle()
-% Match the typography and A/B/C placement of the existing main figures.
-STYLE.FontName = 'Times New Roman';
-STYLE.TickFontSize = 9;
-STYLE.LabelFontSize = 10;
-STYLE.LegendFontSize = 9;
-STYLE.SuperTitleFontSize = 11.5;
-end
-
-function addPanelLabel(ax, labelText, STYLE)
-% Same helper geometry and type styling as the other plotting functions.
-text(ax,.025,0.935,labelText, ...
-    'Units','normalized', ...
-    'FontName',STYLE.FontName, ...
-    'FontSize',STYLE.SuperTitleFontSize, ...
-    'FontWeight','bold', ...
-    'HorizontalAlignment','left', ...
-    'VerticalAlignment','top', ...
-    'Interpreter','none', ...
-    'Clipping','off');
-end
-
-function colors = sankeyPalette()
-% Bin ranges: 0-1, 2-3, 4-5, 6-7 and 8-10 correct components.
-% Same palette for the figure legend, vertical bars and ribbons.
-colors = [ .76 .84 .89; .50 .72 .82; .28 .56 .72; ...
-           .10 .37 .59; .03 .20 .39 ];
 end
 
 function dlwriteCSV(path,M)
