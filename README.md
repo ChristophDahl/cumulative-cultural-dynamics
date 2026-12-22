@@ -23,7 +23,15 @@ Along a lineage, **functional depth** counts increases in payoff and **structura
 
 ## Quick start
 
-Use MATLAB for simulation and Python 3 for numerical checks and plotting. MATLAB launches Python automatically. Install the dependencies once from a terminal at the repository root.
+To regenerate all 13 figures from the supplied data, open MATLAB in the repository root and run
+
+```matlab
+run_manuscript_figures('plot')
+```
+
+MATLAB writes the figures to `figures/manuscript/`. The shared style is defined in [culture_figure_style.m](matlab/plotting/culture_figure_style.m).
+
+For numerical validation and full reproduction, MATLAB also calls Python 3 to check the results and calculate summary tables. Install the dependencies once from a terminal at the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -37,7 +45,7 @@ smoke_test
 validate_outputs('published')
 ```
 
-To regenerate all six main and seven supporting figures from saved data, run
+To refresh the derived tables, regenerate the figures and validate the outputs, run
 
 ```matlab
 run_manuscript_figures
@@ -61,7 +69,7 @@ If MATLAB cannot locate Python, set the environment variable `CULTURE_PYTHON` to
 | [matlab/analyses](matlab/analyses/) | Simulation designs, controls and lineage tracking |
 | [matlab/reporting](matlab/reporting/) | Summary tables and the Python interface |
 | [matlab/plotting](matlab/plotting/) | Performance, mechanism and lineage plots |
-| [python](python/) | Numerical checks, discovery summaries and figures |
+| [python](python/) | Numerical checks and discovery summaries |
 | [results](results/) | Simulation outputs grouped by scientific question |
 | [results/discovery](results/discovery/) | Target counts, individual departures and persistence measures |
 | [results/ancestry](results/ancestry/) | Lineage histories, controls, paired contrasts and S4 paths |
@@ -105,15 +113,15 @@ The population-size, persistence and ancestry controls use `mu = 0.15` and `phi 
 | [Fig. 2](figures/Fig2.pdf) | Loss of peak performance and cumulative ancestry | `make_baseline_figures` |
 | [Fig. 3](figures/Fig3.pdf) | Quality trajectories (A–B) and mechanism controls (C–D) | `make_extended_figures` |
 | [Fig. 4](figures/Fig4.pdf) | Graded task structure and component accuracy | `make_extended_figures` |
-| [Fig. 5](figures/Fig5.pdf) | Discovery, spread and persistence | [plot_discovery.py](python/plot_discovery.py) |
-| [Fig. 6](figures/Fig6.pdf) | Transmission of correct actions before they improve performance | [plot_ancestry.py](python/plot_ancestry.py) |
+| [Fig. 5](figures/Fig5.pdf) | Discovery, spread and persistence | [make_population_figures](matlab/plotting/make_population_figures.m) |
+| [Fig. 6](figures/Fig6.pdf) | Transmission of correct actions before they improve performance | [make_population_figures](matlab/plotting/make_population_figures.m) |
 | [S1 Fig.](figures/S1_fig.pdf) | Normalised social gain | `make_baseline_figures` |
 | [S2 Fig.](figures/S2_fig.pdf) | Effects of learning mechanisms | `make_extended_figures` |
 | [S3 Fig.](figures/S3_fig.pdf) | Functional and structural lineage depth | `make_extended_figures` |
-| [S4 Fig.](figures/S4_fig.pdf) | Ancestry of final behavioural sequences | `make_lineage_sankey` |
-| [S5 Fig.](figures/S5_fig.pdf) | Population size and observation period | [plot_ancestry.py](python/plot_ancestry.py) |
-| [S6 Fig.](figures/S6_fig.pdf) | Alternative measures applied to the same lineages | [plot_ancestry.py](python/plot_ancestry.py) |
-| [S7 Fig.](figures/S7_fig.pdf) | Ordering, payoff curvature and acceptance of ties | [plot_ancestry.py](python/plot_ancestry.py) |
+| [S4 Fig.](figures/S4_fig.pdf) | Ancestral correctness distributions across generations (stacked bars) | `make_lineage_sankey` |
+| [S5 Fig.](figures/S5_fig.pdf) | Population size and observation period | [make_population_figures](matlab/plotting/make_population_figures.m) |
+| [S6 Fig.](figures/S6_fig.pdf) | Alternative measures applied to the same lineages | [make_population_figures](matlab/plotting/make_population_figures.m) |
+| [S7 Fig.](figures/S7_fig.pdf) | Ordering, payoff curvature and acceptance of ties | [make_population_figures](matlab/plotting/make_population_figures.m) |
 
 The manuscript reports the sensitivity analyses for `beta` and `gamma` numerically. Their tables are in [results/discrimination_sensitivity/](results/discrimination_sensitivity/).
 
