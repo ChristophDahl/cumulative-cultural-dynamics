@@ -1,6 +1,8 @@
 # Reproduction guide
 
-Run MATLAB from the repository root. Install the Python dependencies from a terminal with `python -m pip install -r requirements.txt`. To select a Python installation on Windows, adapt the following example to its actual location.
+Run MATLAB from the repository root. To redraw all 13 figures using MATLAB alone, run `run_manuscript_figures('plot')`.
+
+For validation and full reproduction, install the Python dependencies from a terminal with `python -m pip install -r requirements.txt`. To select a Python installation on Windows, adapt the following example to its actual location.
 
 ```matlab
 setenv('CULTURE_PYTHON','C:\Python311\python.exe')
